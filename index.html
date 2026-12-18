@@ -143,7 +143,8 @@ dialog textarea{min-height:7em;resize:vertical}
   <label>Spotify Client ID (developer.spotify.com/dashboard)</label><input id="f_spId" autocomplete="off">
   <label>Redirect-URI om bij Spotify toe te voegen (exact zo)</label><input id="f_redirect" readonly>
   <label>Plaats voor het weerbericht</label><input id="f_place">
-  <label>TomTom API-sleutel (developer.tomtom.com, voor live reistijd)</label><input id="f_ttKey" type="password" autocomplete="off">
+  <label>Google Maps API-sleutel (Routes API, voor live reistijd)</label><input id="f_gKey" type="password" autocomplete="off">
+  <label>Of: TomTom API-sleutel (alternatief)</label><input id="f_ttKey" type="password" autocomplete="off">
   <label>Vertrekadres (thuis)</label><input id="f_origin">
   <label>Bestemmingen: één per regel, als  Naam|adres</label><textarea id="f_trips"></textarea>
   <label>Accentkleur</label><input id="f_accent" type="color">
@@ -155,7 +156,7 @@ dialog textarea{min-height:7em;resize:vertical}
 <script>
 const $=s=>document.querySelector(s);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',ttKey:'',origin:'IJmuiden',trips:'',place:'IJmuiden',lat:52.4608,lon:4.6122,accent:'#3ddc97',scale:1,layout:'3'};
+const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',gKey:'',ttKey:'',origin:'IJmuiden',trips:'',place:'IJmuiden',lat:52.4608,lon:4.6122,accent:'#3ddc97',scale:1,layout:'3'};
 let cfg={...DEF};try{cfg={...DEF,...JSON.parse(store.get('kd_cfg')||'{}')}}catch(e){}
 const REDIRECT=location.origin+location.pathname;
 
@@ -382,50 +383,68 @@ async function tomtomGeocode(addr){
 function fmtMin(sec){const m=Math.max(1,Math.round(sec/60));return m>=60?[Math.floor(m/60)+'u '+String(m%60).padStart(2,'0'),'']:[String(m),'min']}
 function level(delay,base){const pct=base>0?delay/base:0;if(delay<120||pct<0.1)return 0;if(pct<0.25)return 1;if(pct<0.5)return 2;return 3}
 const LVTXT=['Vrije doorgang','Iets drukker','Vertraging','Zware file'];
+function tripCard(name,addr,travel,base,len){
+  const delay=Math.max(0,travel-base),lv=level(delay,base);
+  const el=document.createElement('div');el.className='trip lv'+lv;
+  const top=document.createElement('div');top.className='top';
+  const tn=document.createElement('div');tn.className='tn';
+  const nb=document.createElement('b');nb.textContent=name;const ns=document.createElement('span');ns.textContent=addr.split(',')[0];tn.append(nb,ns);
+  const tt=document.createElement('div');tt.className='tt';const f=fmtMin(travel);
+  const tb=document.createElement('b');tb.textContent=f[0];tt.append(tb);
+  if(f[1]){const ts=document.createElement('small');ts.textContent=f[1];tt.append(ts)}
+  top.append(tn,tt);
+  const share=100*Math.min(base,travel)/travel;
+  const bar=document.createElement('div');bar.className='bar';
+  const b1=document.createElement('i');b1.className='b1';b1.style.width=share+'%';
+  const b2=document.createElement('i');b2.className='b2';b2.style.width=(100-share)+'%';
+  bar.append(b1,b2);
+  const meta=document.createElement('div');meta.className='meta';
+  const left=document.createElement('span');
+  const eta=new Date(Date.now()+travel*1000).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+  left.textContent='🚗 '+Math.round(len/1000)+' km · '+eta;
+  const right=document.createElement('em');
+  right.textContent=lv===0?LVTXT[0]:LVTXT[lv]+' +'+Math.round(delay/60)+' min';
+  meta.append(left,right);
+  el.append(top,bar,meta);
+  return el;
+}
+async function routeGoogle(origin,addr){
+  const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Goog-Api-Key':cfg.gKey,'X-Goog-FieldMask':'routes.duration,routes.staticDuration,routes.distanceMeters'},
+    body:JSON.stringify({origin:{address:origin},destination:{address:addr},travelMode:'DRIVE',routingPreference:'TRAFFIC_AWARE',languageCode:'nl-NL',regionCode:'nl'})});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Google '+r.status+(m?': '+m:''))}
+  const j=await r.json();if(!j.routes||!j.routes[0])throw new Error('Geen route gevonden naar '+addr);
+  const rt=j.routes[0];const travel=parseInt(rt.duration);
+  return {travel,base:rt.staticDuration?parseInt(rt.staticDuration):travel,len:rt.distanceMeters||0};
+}
+async function routeTomTom(o,d){
+  const r=await fetch('https://api.tomtom.com/routing/1/calculateRoute/'+o.lat+','+o.lon+':'+d.lat+','+d.lon+'/json?key='+encodeURIComponent(cfg.ttKey)+'&traffic=true&travelMode=car&routeType=fastest');
+  if(r.status===401||r.status===403)throw new Error('TomTom-sleutel ongeldig of niet toegestaan');
+  if(!r.ok)throw new Error('TomTom '+r.status);
+  const sm=(await r.json()).routes[0].summary;
+  const travel=sm.travelTimeInSeconds;
+  return {travel,base:sm.noTrafficTravelTimeInSeconds||travel-(sm.trafficDelayInSeconds||0),len:sm.lengthInMeters};
+}
 async function loadTrips(){
   const box=$('#trips');
-  if(!cfg.ttKey){box.textContent='';const h=document.createElement('div');h.className='hint';h.textContent='Vul je TomTom-sleutel in via ⚙︎ voor live reistijden.';box.append(h);return}
+  if(!cfg.gKey&&!cfg.ttKey){box.textContent='';const h=document.createElement('div');h.className='hint';h.textContent='Vul een Google Maps-sleutel in via ⚙︎ voor live reistijden.';box.append(h);return}
+  // Google rekent per aanvraag: 's nachts niet verversen
+  const hr=new Date().getHours();if(cfg.gKey&&(hr<6||hr>=23)&&box.children.length&&!box.querySelector('.hint'))return;
   try{
     const lines=cfg.trips.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf('|');return i<0?[l,l]:[l.slice(0,i).trim(),l.slice(i+1).trim()]});
-    const o=await tomtomGeocode(cfg.origin);
+    if(!lines.length){box.textContent='';const h=document.createElement('div');h.className='hint';h.textContent='Voeg bestemmingen toe via ⚙︎ (Naam|adres, één per regel).';box.append(h);$('#rErr').textContent='';return}
+    const o=cfg.gKey?null:await tomtomGeocode(cfg.origin);
     const cards=await Promise.all(lines.map(async([name,addr])=>{
-      const d=await tomtomGeocode(addr);
-      const r=await fetch('https://api.tomtom.com/routing/1/calculateRoute/'+o.lat+','+o.lon+':'+d.lat+','+d.lon+'/json?key='+encodeURIComponent(cfg.ttKey)+'&traffic=true&travelMode=car&routeType=fastest');
-      if(r.status===401||r.status===403)throw new Error('TomTom-sleutel ongeldig of niet toegestaan');
-      if(!r.ok)throw new Error('Route '+name+': '+r.status);
-      const sm=(await r.json()).routes[0].summary;
-      const travel=sm.travelTimeInSeconds,delay=sm.trafficDelayInSeconds||0,base=sm.noTrafficTravelTimeInSeconds||travel-delay;
-      const lv=level(delay,base);
-      const el=document.createElement('div');el.className='trip lv'+lv;
-      const top=document.createElement('div');top.className='top';
-      const tn=document.createElement('div');tn.className='tn';
-      const nb=document.createElement('b');nb.textContent=name;const ns=document.createElement('span');ns.textContent=addr.split(',')[0];tn.append(nb,ns);
-      const tt=document.createElement('div');tt.className='tt';const f=fmtMin(travel);
-      const tb=document.createElement('b');tb.textContent=f[0];tt.append(tb);
-      if(f[1]){const ts=document.createElement('small');ts.textContent=f[1];tt.append(ts)}
-      top.append(tn,tt);
-      const bar=document.createElement('div');bar.className='bar';
-      const b1=document.createElement('i');b1.className='b1';b1.style.width=(100*Math.min(base,travel)/travel)+'%';
-      const b2=document.createElement('i');b2.className='b2';b2.style.width=(100-100*Math.min(base,travel)/travel)+'%';
-      bar.append(b1,b2);
-      const meta=document.createElement('div');meta.className='meta';
-      const left=document.createElement('span');
-      const km=Math.round(sm.lengthInMeters/1000);
-      const eta=new Date(Date.now()+travel*1000).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-      left.textContent='🚗 '+km+' km · '+eta;
-      const right=document.createElement('em');
-      right.textContent=lv===0?LVTXT[0]:LVTXT[lv]+' +'+Math.round(delay/60)+' min';
-      meta.append(left,right);
-      el.append(top,bar,meta);
-      return el;
+      const x=cfg.gKey?await routeGoogle(cfg.origin,addr):await routeTomTom(o,await tomtomGeocode(addr));
+      return tripCard(name,addr,x.travel,x.base,x.len);
     }));
     box.textContent='';cards.forEach(c=>box.append(c));$('#rErr').textContent='';
   }catch(e){$('#rErr').textContent=e.message}
 }
-loadTrips();setInterval(loadTrips,5*60*1000);
+loadTrips();setInterval(loadTrips,15*60*1000);
 
 /* ---------- instellingen ---------- */
-const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_ttKey:'ttKey',f_origin:'origin',f_trips:'trips',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
+const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_gKey:'gKey',f_ttKey:'ttKey',f_origin:'origin',f_trips:'trips',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
 $('#gear').onclick=()=>{Object.entries(map).forEach(([id,k])=>$('#'+id).value=cfg[k]);$('#f_redirect').value=REDIRECT;$('#dlg').showModal()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#save').onclick=async()=>{
