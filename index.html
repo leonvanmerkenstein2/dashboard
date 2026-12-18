@@ -35,6 +35,15 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 8
 .item .box{width:1.5em;height:1.5em;border-radius:50%;border:2px solid var(--muted);flex:none}
 .item.done{opacity:.35;text-decoration:line-through}
 .item.done .box{background:var(--accent);border-color:var(--accent)}
+/* weer */
+.weer{margin-top:10px;padding-top:12px;border-top:1px solid #232b37}
+.weer h2{margin-bottom:8px}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.day{background:var(--panel2);border-radius:16px;padding:.7em .4em;text-align:center}
+.day .dn{color:var(--muted);font-size:.75em;text-transform:uppercase;letter-spacing:.08em}
+.day .ic{font-size:2.2em;line-height:1.2}
+.day .tt{font-weight:600}.day .tt small{color:var(--muted);font-weight:400}
+.day .rn{color:var(--muted);font-size:.8em}
 /* spotify */
 .search{display:flex;gap:8px;margin-bottom:10px}
 .search input{flex:1;background:var(--panel2);border:0;border-radius:14px;padding:.7em 1em;user-select:text}
@@ -80,6 +89,7 @@ dialog textarea{min-height:7em;resize:vertical}
       <form class="add" id="addForm"><input id="addInput" placeholder="Toevoegen…" autocomplete="off"><button>+</button></form>
       <div class="scroll" id="list"></div>
       <div class="err" id="tdErr"></div>
+      <div class="weer"><h2 id="weerTitel">Weer</h2><div class="days" id="days"></div><div class="err" id="wErr"></div></div>
     </section>
     <section class="panel p-spotify">
       <h2>Muziek</h2>
@@ -107,6 +117,7 @@ dialog textarea{min-height:7em;resize:vertical}
   <label>Lichtscenes: één per regel, als  Naam|webhook-event</label><textarea id="f_scenes"></textarea>
   <label>Spotify Client ID (developer.spotify.com/dashboard)</label><input id="f_spId" autocomplete="off">
   <label>Redirect-URI om bij Spotify toe te voegen (exact zo)</label><input id="f_redirect" readonly>
+  <label>Plaats voor het weerbericht</label><input id="f_place">
   <label>Accentkleur</label><input id="f_accent" type="color">
   <label>Tekstgrootte</label><input id="f_scale" type="range" min="0.8" max="1.8" step="0.05">
   <label>Indeling</label><select id="f_layout"><option value="3">3 kolommen</option><option value="2">2 kolommen, licht eronder</option></select>
@@ -116,7 +127,7 @@ dialog textarea{min-height:7em;resize:vertical}
 <script>
 const $=s=>document.querySelector(s);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',accent:'#3ddc97',scale:1,layout:'3'};
+const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',place:'Amsterdam',lat:52.3676,lon:4.9041,accent:'#3ddc97',scale:1,layout:'3'};
 let cfg={...DEF};try{cfg={...DEF,...JSON.parse(store.get('kd_cfg')||'{}')}}catch(e){}
 const REDIRECT=location.origin+location.pathname;
 
@@ -293,13 +304,55 @@ $('#prev').onclick=async()=>{try{await sp('/me/player/previous',{method:'POST'})
 $('#vol').onchange=async e=>{try{await sp('/me/player/volume?volume_percent='+e.target.value,{method:'PUT'})}catch(err){$('#spErr').textContent=err.message}};
 $('#dev').onfocus=loadDevices;
 
+/* ---------- weer (Open-Meteo, geen sleutel nodig) ---------- */
+const WMO={0:['☀️','Zonnig'],1:['🌤️','Overwegend zonnig'],2:['⛅','Half bewolkt'],3:['☁️','Bewolkt'],45:['🌫️','Mist'],48:['🌫️','Rijpmist'],
+51:['🌦️','Lichte motregen'],53:['🌦️','Motregen'],55:['🌧️','Zware motregen'],56:['🌧️','Ijzel'],57:['🌧️','Ijzel'],
+61:['🌧️','Lichte regen'],63:['🌧️','Regen'],65:['🌧️','Zware regen'],66:['🌧️','Ijsregen'],67:['🌧️','Ijsregen'],
+71:['🌨️','Lichte sneeuw'],73:['🌨️','Sneeuw'],75:['❄️','Zware sneeuw'],77:['🌨️','Korrelsneeuw'],
+80:['🌦️','Buien'],81:['🌧️','Regenbuien'],82:['⛈️','Zware buien'],85:['🌨️','Sneeuwbuien'],86:['🌨️','Zware sneeuwbuien'],
+95:['⛈️','Onweer'],96:['⛈️','Onweer met hagel'],99:['⛈️','Zwaar onweer']};
+async function loadWeather(){
+  $('#weerTitel').textContent='Weer · '+cfg.place;
+  try{
+    const u='https://api.open-meteo.com/v1/forecast?latitude='+cfg.lat+'&longitude='+cfg.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=3';
+    const r=await fetch(u);if(!r.ok)throw new Error('Weer '+r.status);
+    const d=(await r.json()).daily;const box=$('#days');box.textContent='';
+    const namen=['Vandaag','Morgen'];
+    d.time.forEach((t,i)=>{
+      const w=WMO[d.weather_code[i]]||['❓',''];
+      const dag=document.createElement('div');dag.className='day';
+      const dn=document.createElement('div');dn.className='dn';
+      dn.textContent=namen[i]||new Date(t+'T12:00').toLocaleDateString('nl-NL',{weekday:'long'});
+      const ic=document.createElement('div');ic.className='ic';ic.textContent=w[0];
+      const tt=document.createElement('div');tt.className='tt';
+      tt.textContent=Math.round(d.temperature_2m_max[i])+'° ';
+      const lo=document.createElement('small');lo.textContent=Math.round(d.temperature_2m_min[i])+'°';tt.append(lo);
+      const ds=document.createElement('div');ds.className='rn';ds.textContent=w[1];
+      const rn=document.createElement('div');rn.className='rn';
+      rn.textContent='💧 '+(d.precipitation_probability_max[i]??0)+'% · '+(d.precipitation_sum[i]??0).toFixed(1).replace('.',',')+'mm';rn.style.whiteSpace='nowrap';rn.style.fontSize='.72em';
+      dag.append(dn,ic,tt,ds,rn);box.append(dag);
+    });
+    $('#wErr').textContent='';
+  }catch(e){$('#wErr').textContent='Weer ophalen mislukt: '+e.message}
+}
+loadWeather();setInterval(loadWeather,30*60*1000);
+
 /* ---------- instellingen ---------- */
-const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
+const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
 $('#gear').onclick=()=>{Object.entries(map).forEach(([id,k])=>$('#'+id).value=cfg[k]);$('#f_redirect').value=REDIRECT;$('#dlg').showModal()};
 $('#cancel').onclick=()=>$('#dlg').close();
-$('#save').onclick=()=>{
+$('#save').onclick=async()=>{
+  const oldPlace=cfg.place;
   Object.entries(map).forEach(([id,k])=>cfg[k]=$('#'+id).value);cfg.scale=Number(cfg.scale);
-  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();
+  if(cfg.place.trim()&&cfg.place!==oldPlace){
+    try{
+      const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=nl&name='+encodeURIComponent(cfg.place));
+      const j=await r.json();
+      if(j.results&&j.results[0]){cfg.lat=j.results[0].latitude;cfg.lon=j.results[0].longitude;cfg.place=j.results[0].name}
+      else{$('#wErr').textContent='Plaats "'+cfg.place+'" niet gevonden';cfg.place=oldPlace}
+    }catch(e){$('#wErr').textContent='Plaats zoeken mislukt';cfg.place=oldPlace}
+  }
+  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();loadWeather();
 };
 $('#spLogin').onclick=async()=>{Object.entries(map).forEach(([id,k])=>cfg[k]=$('#'+id).value);store.set('kd_cfg',JSON.stringify(cfg));await spLogin()};
 
