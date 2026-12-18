@@ -100,6 +100,28 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 8
 .trip .bar .b1{background:color-mix(in srgb,var(--c) 38%,#ffffff1a)}.trip .bar .b2{background:var(--c)}
 .trip .meta{display:flex;justify-content:space-between;gap:8px;font-size:.74em;color:var(--muted)}
 .trip .meta{white-space:nowrap}.trip .meta em{font-style:normal;font-weight:700;color:color-mix(in srgb,var(--c) 78%,#fff)}
+/* tabs + energie */
+.tabs{display:flex;gap:4px;background:var(--panel);padding:5px;border-radius:99px}
+.tabs button{border-radius:99px;padding:.45em 1.4em;background:transparent;color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--accent);color:#06130d}
+.app[data-tab=energie] #cols{display:none}
+.energie{display:none;min-height:0;overflow-y:auto;flex-direction:column;gap:12px}
+.app[data-tab=energie] .energie{display:flex}
+.etools{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
+.etools .upd{color:var(--muted);font-size:.8em}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:12px}
+.ecard{position:relative;border-radius:22px;padding:16px 16px 12px;overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--accent) 16%,var(--panel2)),var(--panel) 70%);
+  box-shadow:0 0 0 1px #ffffff0a,0 14px 30px -18px var(--accent)}
+.ecard .et{color:var(--muted);font-size:.75em;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecard .eo{color:var(--muted);font-size:.7em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecard .ev{margin:.3em 0 .1em;font-size:2.4em;font-weight:700;letter-spacing:-.02em;line-height:1.1;text-shadow:0 0 22px color-mix(in srgb,var(--accent) 40%,transparent)}
+.ecard .ev small{font-size:.4em;font-weight:500;color:var(--muted);margin-left:.3em;letter-spacing:0}
+.ecard svg{display:block;width:100%;height:5.2em;margin-top:6px}
+.ecard .ef{display:flex;justify-content:space-between;color:var(--muted);font-size:.7em;margin-top:4px}
+dialog input[type=checkbox]{width:1.3em;height:1.3em;flex:none;accent-color:var(--accent);padding:0}
+.insrow{display:flex;align-items:center;gap:12px;padding:.55em .2em;border-bottom:1px solid #232b37;cursor:pointer}
+.insrow b{display:block;font-weight:600}.insrow span{display:block;color:var(--muted);font-size:.75em}
 /* instellingen */
 dialog{background:var(--panel);color:var(--text);border:0;border-radius:22px;padding:20px;width:min(640px,94vw);max-height:92vh;overflow:auto}
 dialog::backdrop{background:#000a}
@@ -112,9 +134,10 @@ dialog textarea{min-height:7em;resize:vertical}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" data-tab="huis">
   <header>
     <div><span id="clock">--:--</span><span id="date"></span></div>
+    <div class="tabs"><button id="tabHuis" class="on">Huis</button><button id="tabEnergie">Energie</button></div>
     <button id="gear" aria-label="Instellingen">⚙︎</button>
   </header>
   <div class="cols" id="cols">
@@ -142,7 +165,20 @@ dialog textarea{min-height:7em;resize:vertical}
       <div class="reis"><h2>Reistijd <span class="live">LIVE</span></h2><div class="trips scroll" id="trips"></div><div class="err" id="rErr"></div></div>
     </section>
   </div>
+  <div class="energie" id="viewEnergie">
+    <div class="etools"><button id="insPick">Insights kiezen</button><span class="upd" id="eUpd"></span></div>
+    <div class="egrid" id="egrid"></div>
+    <div class="err" id="eErr"></div>
+  </div>
 </div>
+
+<dialog id="dlgIns">
+  <h2 style="margin:0">Insights kiezen</h2>
+  <label>Zoeken</label><input id="insQ" placeholder="bijv. vermogen, batterij, zon, net" autocomplete="off">
+  <div id="insList" style="max-height:52vh;overflow:auto;margin-top:8px"></div>
+  <div class="err" id="insErr"></div>
+  <div class="btns"><button id="insCancel">Sluiten</button><button id="insSave" class="pri">Opslaan</button></div>
+</dialog>
 
 <dialog id="dlg">
   <h2 style="margin:0">Instellingen</h2>
@@ -157,6 +193,8 @@ dialog textarea{min-height:7em;resize:vertical}
   <label>Of: TomTom API-sleutel (alternatief)</label><input id="f_ttKey" type="password" autocomplete="off">
   <label>Vertrekadres (thuis)</label><input id="f_origin">
   <label>Bestemmingen: één per regel, als  Naam|adres</label><textarea id="f_trips"></textarea>
+  <label>Homey-adres voor Energie (bijv. https://192-168-1-50.homey.homeylocal.com)</label><input id="f_homeyAddr" autocomplete="off">
+  <label>Homey API-sleutel (alleen-lezen, Insights)</label><input id="f_homeyKey" type="password" autocomplete="off">
   <label>Accentkleur</label><input id="f_accent" type="color">
   <label>Tekstgrootte</label><input id="f_scale" type="range" min="0.8" max="1.8" step="0.05">
   <label>Indeling</label><select id="f_layout"><option value="3">3 kolommen</option><option value="2">2 kolommen, licht eronder</option></select>
@@ -166,7 +204,7 @@ dialog textarea{min-height:7em;resize:vertical}
 <script>
 const $=s=>document.querySelector(s);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',gKey:'',ttKey:'',origin:'IJmuiden',trips:'',place:'IJmuiden',lat:52.4608,lon:4.6122,accent:'#3ddc97',scale:1,layout:'3'};
+const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',homeyAddr:'',homeyKey:'',gKey:'',ttKey:'',origin:'IJmuiden',trips:'',place:'IJmuiden',lat:52.4608,lon:4.6122,accent:'#3ddc97',scale:1,layout:'3'};
 let cfg={...DEF};try{cfg={...DEF,...JSON.parse(store.get('kd_cfg')||'{}')}}catch(e){}
 const REDIRECT=location.origin+location.pathname;
 
@@ -493,8 +531,122 @@ async function loadTrips(){
 }
 loadTrips();setInterval(loadTrips,15*60*1000);
 
+/* ---------- tabs ---------- */
+const IDLE_MS=60000;let tab='huis',idleT=null;
+function setTab(t){
+  tab=t;$('.app').dataset.tab=t;
+  $('#tabHuis').classList.toggle('on',t==='huis');$('#tabEnergie').classList.toggle('on',t==='energie');
+  clearTimeout(idleT);
+  if(t==='energie'){loadEnergy();armIdle()}
+}
+function armIdle(){clearTimeout(idleT);if(tab!=='energie')return;
+  idleT=setTimeout(()=>{if(document.querySelector('dialog[open]'))armIdle();else setTab('huis')},IDLE_MS)}
+['pointerdown','touchstart','keydown','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(tab==='energie')armIdle()},true));
+$('#tabHuis').onclick=()=>setTab('huis');$('#tabEnergie').onclick=()=>setTab('energie');
+setInterval(()=>{if(tab==='energie')loadEnergy()},60000);
+
+/* ---------- energie (Homey insights via lokale API) ---------- */
+function getIns(){try{return JSON.parse(store.get('kd_ins')||'[]')}catch(e){return[]}}
+async function hm(path){
+  const base=cfg.homeyAddr.trim().replace(/\/+$/,'');
+  let r;
+  try{r=await fetch(base+path,{headers:{'Authorization':'Bearer '+cfg.homeyKey.trim()}})}
+  catch(e){throw new Error('Homey niet bereikbaar. Controleer het adres (https), je wifi en of Homey toegang vanaf deze pagina toestaat.')}
+  if(r.status===401||r.status===403)throw new Error('Homey weigert de API-sleutel (rechten voor Insights nodig).');
+  if(!r.ok)throw new Error('Homey '+r.status);
+  return r.json();
+}
+function fmtVal(v,u){
+  if(v==null||isNaN(v))return['–',u||''];
+  if(u==='W'&&Math.abs(v)>=1000)return[(v/1000).toLocaleString('nl-NL',{maximumFractionDigits:2}),'kW'];
+  const d=Math.abs(v)>=100?0:Math.abs(v)>=10?1:2;
+  return[v.toLocaleString('nl-NL',{maximumFractionDigits:d}),u||''];
+}
+const SVGNS='http://www.w3.org/2000/svg';
+function chart(vals,units,uid){
+  const W=300,H=80,P=4;
+  const svg=document.createElementNS(SVGNS,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('preserveAspectRatio','none');
+  if(vals.length<2)return svg;
+  const ts=vals.map(x=>x.t),vs=vals.map(x=>x.v);
+  let lo=Math.min(...vs),hi=Math.max(...vs);if(units==='W'&&lo>0)lo=0;if(hi===lo){hi+=1;lo-=1}
+  const t0=ts[0],t1=ts[ts.length-1]||t0+1;
+  const X=t=>P+(W-2*P)*(t-t0)/Math.max(1,t1-t0),Y=v=>H-P-(H-2*P)*(v-lo)/(hi-lo);
+  const pts=vals.map(x=>X(x.t).toFixed(1)+','+Y(x.v).toFixed(1));
+  const defs=document.createElementNS(SVGNS,'defs');
+  const g=document.createElementNS(SVGNS,'linearGradient');g.id='g'+uid;g.setAttribute('x1','0');g.setAttribute('y1','0');g.setAttribute('x2','0');g.setAttribute('y2','1');
+  [['0','.55'],['1','0']].forEach(([o,a])=>{const st=document.createElementNS(SVGNS,'stop');st.setAttribute('offset',o);st.setAttribute('stop-color',cfg.accent);st.setAttribute('stop-opacity',a);g.append(st)});
+  defs.append(g);
+  const area=document.createElementNS(SVGNS,'path');area.setAttribute('d','M'+pts[0]+' L'+pts.join(' L')+' L'+X(t1).toFixed(1)+','+(H-P)+' L'+X(t0).toFixed(1)+','+(H-P)+' Z');area.setAttribute('fill','url(#g'+uid+')');
+  const line=document.createElementNS(SVGNS,'path');line.setAttribute('d','M'+pts.join(' L'));line.setAttribute('fill','none');line.setAttribute('stroke',cfg.accent);line.setAttribute('stroke-width','2.2');line.setAttribute('stroke-linejoin','round');line.setAttribute('stroke-linecap','round');line.setAttribute('vector-effect','non-scaling-stroke');
+  const lp=pts[pts.length-1].split(',');const dot=document.createElementNS(SVGNS,'circle');dot.setAttribute('cx',lp[0]);dot.setAttribute('cy',lp[1]);dot.setAttribute('r','3.2');dot.setAttribute('fill',cfg.accent);
+  svg.append(defs,area,line,dot);return svg;
+}
+function parseEntries(j){
+  const raw=Array.isArray(j)?j:(j&&j.values)||[];
+  return raw.filter(x=>x&&x.v!=null&&!isNaN(x.v)).map(x=>({t:typeof x.t==='number'?x.t:Date.parse(x.t),v:Number(x.v)})).filter(x=>!isNaN(x.t));
+}
+function eHint(msg){const g=$('#egrid');g.textContent='';const h=document.createElement('div');h.className='hint';h.textContent=msg;g.append(h)}
+async function loadEnergy(){
+  if(!cfg.homeyAddr||!cfg.homeyKey){eHint('Vul het Homey-adres en je API-sleutel in via ⚙︎.');return}
+  const ins=getIns();
+  if(!ins.length){eHint('Tik op "Insights kiezen" om te bepalen wat je hier wilt zien.');return}
+  try{
+    const out=await Promise.all(ins.map(async i=>{
+      const base='/api/manager/insights/log/'+encodeURIComponent(i.uri)+'/'+encodeURIComponent(i.id)+'/entry?resolution=';
+      let j;try{j=await hm(base+'last24Hours')}catch(e){if(/^Homey 4/.test(e.message))j=await hm(base+'today');else throw e}
+      return {i,vals:parseEntries(j)};
+    }));
+    const g=$('#egrid');g.textContent='';
+    out.forEach(({i,vals},n)=>{
+      const card=document.createElement('div');card.className='ecard';
+      const et=document.createElement('div');et.className='et';et.textContent=i.title;
+      const eo=document.createElement('div');eo.className='eo';eo.textContent=i.owner||'';
+      const last=vals.length?vals[vals.length-1].v:null;const f=fmtVal(last,i.units);
+      const ev=document.createElement('div');ev.className='ev';ev.textContent=f[0];const sm=document.createElement('small');sm.textContent=f[1];ev.append(sm);
+      const ef=document.createElement('div');ef.className='ef';
+      const a=document.createElement('span'),b=document.createElement('span');
+      if(vals.length){const mn=fmtVal(Math.min(...vals.map(x=>x.v)),i.units),mx=fmtVal(Math.max(...vals.map(x=>x.v)),i.units);a.textContent='min '+mn[0]+' '+mn[1];b.textContent='max '+mx[0]+' '+mx[1]}
+      else a.textContent='Geen data in de afgelopen 24 uur';
+      ef.append(a,b);
+      card.append(et,eo,ev,chart(vals,i.units,n),ef);g.append(card);
+    });
+    $('#eErr').textContent='';$('#eUpd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){$('#eErr').textContent=e.message}
+}
+let allLogs=[],picked=new Set();
+function renderPicker(){
+  const q=$('#insQ').value.trim().toLowerCase();const box=$('#insList');box.textContent='';
+  allLogs.filter(l=>!q||(l.title+' '+l.owner+' '+l.units).toLowerCase().includes(q)).slice(0,200).forEach(l=>{
+    const row=document.createElement('div');row.className='insrow';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=picked.has(l.key);
+    const t=document.createElement('div');const b=document.createElement('b');b.textContent=l.title;const sp2=document.createElement('span');sp2.textContent=(l.owner?l.owner+' · ':'')+(l.units||'');t.append(b,sp2);
+    const tog=()=>{if(picked.has(l.key))picked.delete(l.key);else picked.add(l.key);cb.checked=picked.has(l.key)};
+    row.onclick=e=>{if(e.target!==cb)tog();else{if(cb.checked)picked.add(l.key);else picked.delete(l.key)}};
+    row.append(cb,t);box.append(row);
+  });
+}
+$('#insPick').onclick=async()=>{
+  if(!cfg.homeyAddr||!cfg.homeyKey){eHint('Vul eerst het Homey-adres en je API-sleutel in via ⚙︎.');return}
+  $('#insErr').textContent='';$('#insList').textContent='Laden…';$('#dlgIns').showModal();
+  try{
+    const logs=await hm('/api/manager/insights/log');
+    const arr=Array.isArray(logs)?logs:Object.values(logs||{});
+    allLogs=arr.filter(l=>l&&l.uri&&l.id).map(l=>({key:l.uri+'|'+l.id,uri:l.uri,id:l.id,title:l.title||l.id,units:l.units||'',owner:l.ownerName||(l.uriObj&&l.uriObj.name)||''}))
+      .sort((a,b)=>(a.owner+a.title).localeCompare(b.owner+b.title,'nl'));
+    picked=new Set(getIns().map(i=>i.uri+'|'+i.id));
+    $('#insQ').value='';renderPicker();
+    if(!allLogs.length)$('#insList').textContent='Geen insights gevonden.';
+  }catch(e){$('#insList').textContent='';$('#insErr').textContent=e.message}
+};
+$('#insQ').oninput=renderPicker;
+$('#insCancel').onclick=()=>$('#dlgIns').close();
+$('#insSave').onclick=()=>{
+  store.set('kd_ins',JSON.stringify(allLogs.filter(l=>picked.has(l.key)).map(l=>({uri:l.uri,id:l.id,title:l.title,units:l.units,owner:l.owner}))));
+  $('#dlgIns').close();loadEnergy();
+};
+
 /* ---------- instellingen ---------- */
-const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_gKey:'gKey',f_ttKey:'ttKey',f_origin:'origin',f_trips:'trips',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
+const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_homeyAddr:'homeyAddr',f_homeyKey:'homeyKey',f_gKey:'gKey',f_ttKey:'ttKey',f_origin:'origin',f_trips:'trips',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
 $('#gear').onclick=()=>{Object.entries(map).forEach(([id,k])=>$('#'+id).value=cfg[k]);$('#f_redirect').value=REDIRECT;$('#dlg').showModal()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#save').onclick=async()=>{
@@ -508,7 +660,7 @@ $('#save').onclick=async()=>{
       else{$('#wErr').textContent='Plaats "'+cfg.place+'" niet gevonden';cfg.place=oldPlace}
     }catch(e){$('#wErr').textContent='Plaats zoeken mislukt';cfg.place=oldPlace}
   }
-  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();loadWeather();loadTrips();
+  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();loadWeather();loadTrips();loadEnergy();
 };
 $('#spLogin').onclick=async()=>{Object.entries(map).forEach(([id,k])=>cfg[k]=$('#'+id).value);store.set('kd_cfg',JSON.stringify(cfg));await spLogin()};
 
