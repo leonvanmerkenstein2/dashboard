@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Keuken</title>
+<style>
+:root{--bg:#0e1116;--panel:#171c24;--panel2:#1f2631;--text:#eef1f5;--muted:#8b95a5;--accent:#3ddc97;--scale:1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:calc(18px*var(--scale));overflow:hidden;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:0;border-radius:14px;padding:.7em 1em;cursor:pointer}
+button:active{filter:brightness(1.4)}
+.app{display:grid;grid-template-rows:auto 1fr;height:100%;padding:12px;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+#clock{font-size:2.6em;font-weight:200;letter-spacing:.02em}
+#date{color:var(--muted);margin-left:14px}
+.cols{display:grid;gap:12px;min-height:0;grid-template-columns:1fr 1.3fr .9fr}
+.cols.two{grid-template-columns:1fr 1.3fr}
+.cols.two .p-licht{grid-column:1/-1}
+.panel{background:var(--panel);border-radius:22px;padding:16px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel h2{margin:0 0 12px;font-size:.8em;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
+.scroll{overflow-y:auto;flex:1;min-height:0}
+.hint{color:var(--muted);font-size:.85em;padding:8px 0}
+.err{color:#ff8a80;font-size:.85em;padding:6px 0}
+/* boodschappen */
+.add{display:flex;gap:8px;margin-bottom:10px}
+[hidden]{display:none!important}
+.scenes .hint{grid-column:1/-1}
+.add button,.search button{flex:none}
+.add input,.search input{min-width:0}
+.add input{flex:1;background:var(--panel2);border:0;border-radius:14px;padding:.7em 1em;user-select:text}
+.add button{background:var(--accent);color:#06130d;font-weight:700}
+.item{display:flex;align-items:center;gap:14px;padding:.8em .4em;border-bottom:1px solid #232b37}
+.item .box{width:1.5em;height:1.5em;border-radius:50%;border:2px solid var(--muted);flex:none}
+.item.done{opacity:.35;text-decoration:line-through}
+.item.done .box{background:var(--accent);border-color:var(--accent)}
+/* spotify */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;background:var(--panel2);border:0;border-radius:14px;padding:.7em 1em;user-select:text}
+.search button{background:var(--accent);color:#06130d;font-weight:700}
+.res h3{margin:12px 0 4px;font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.row{display:flex;align-items:center;gap:12px;padding:.5em .3em;border-radius:12px}
+.row:active{background:var(--panel2)}
+.row img,.row .ph{width:2.6em;height:2.6em;border-radius:8px;object-fit:cover;background:var(--panel2);flex:none}
+.row .t{min-width:0}.row .t b,.row .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t span{color:var(--muted);font-size:.8em}
+.np{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:16px;padding:10px;margin-top:10px}
+.np img{width:3.4em;height:3.4em;border-radius:10px;object-fit:cover;background:var(--panel)}
+.np .t{flex:1;min-width:0}.np .t b,.np .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np .t span{color:var(--muted);font-size:.8em}
+.np button{background:var(--panel);width:2.8em;height:2.8em;padding:0;border-radius:50%;font-size:1em}
+.np .play{background:var(--accent);color:#06130d}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:8px}
+.ctl input[type=range]{flex:1;accent-color:var(--accent)}
+.ctl select{background:var(--panel2);border:0;border-radius:12px;padding:.5em;max-width:45%}
+/* licht */
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(8em,1fr));gap:10px;align-content:start}
+.scene{padding:1.2em .6em;font-size:1.05em;font-weight:600;border-radius:18px;background:var(--panel2)}
+.scene.sent{background:var(--accent);color:#06130d}
+/* instellingen */
+dialog{background:var(--panel);color:var(--text);border:0;border-radius:22px;padding:20px;width:min(640px,94vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog label{display:block;margin:12px 0 4px;color:var(--muted);font-size:.8em}
+dialog input,dialog textarea,dialog select{width:100%;background:var(--panel2);border:0;border-radius:12px;padding:.6em .8em;user-select:text}
+dialog textarea{min-height:7em;resize:vertical}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.btns .pri{background:var(--accent);color:#06130d;font-weight:700}
+@media (orientation:portrait){.cols{grid-template-columns:1fr;overflow-y:auto}.panel{min-height:55vh}html,body{overflow:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><span id="clock">--:--</span><span id="date"></span></div>
+    <button id="gear" aria-label="Instellingen">⚙︎</button>
+  </header>
+  <div class="cols" id="cols">
+    <section class="panel p-boodschappen">
+      <h2>Boodschappen</h2>
+      <form class="add" id="addForm"><input id="addInput" placeholder="Toevoegen…" autocomplete="off"><button>+</button></form>
+      <div class="scroll" id="list"></div>
+      <div class="err" id="tdErr"></div>
+    </section>
+    <section class="panel p-spotify">
+      <h2>Muziek</h2>
+      <form class="search" id="searchForm"><input id="q" placeholder="Zoek nummer, album of playlist…" autocomplete="off"><button>Zoek</button></form>
+      <div class="scroll res" id="results"></div>
+      <div class="err" id="spErr"></div>
+      <div class="np" id="np" hidden>
+        <img id="npImg" alt=""><div class="t"><b id="npT"></b><span id="npA"></span></div>
+        <button id="prev">⏮</button><button id="pp" class="play">▶</button><button id="next">⏭</button>
+      </div>
+      <div class="ctl" id="ctl" hidden><span>🔈</span><input type="range" id="vol" min="0" max="100"><select id="dev"></select></div>
+    </section>
+    <section class="panel p-licht">
+      <h2>Licht</h2>
+      <div class="scenes scroll" id="scenes"></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2 style="margin:0">Instellingen</h2>
+  <label>Todoist API-token (Instellingen → Integraties → Ontwikkelaar)</label><input id="f_tdToken" type="password" autocomplete="off">
+  <label>Todoist-project voor de boodschappen (naam)</label><input id="f_tdProject">
+  <label>Homey ID (Homey-app → Instellingen → Algemeen)</label><input id="f_homeyId">
+  <label>Lichtscenes: één per regel, als  Naam|webhook-event</label><textarea id="f_scenes"></textarea>
+  <label>Spotify Client ID (developer.spotify.com/dashboard)</label><input id="f_spId" autocomplete="off">
+  <label>Redirect-URI om bij Spotify toe te voegen (exact zo)</label><input id="f_redirect" readonly>
+  <label>Accentkleur</label><input id="f_accent" type="color">
+  <label>Tekstgrootte</label><input id="f_scale" type="range" min="0.8" max="1.8" step="0.05">
+  <label>Indeling</label><select id="f_layout"><option value="3">3 kolommen</option><option value="2">2 kolommen, licht eronder</option></select>
+  <div class="btns"><button id="spLogin">Inloggen bij Spotify</button><button id="cancel">Sluiten</button><button id="save" class="pri">Opslaan</button></div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'',accent:'#3ddc97',scale:1,layout:'3'};
+let cfg={...DEF};try{cfg={...DEF,...JSON.parse(store.get('kd_cfg')||'{}')}}catch(e){}
+const REDIRECT=location.origin+location.pathname;
+
+function applyLook(){
+  document.documentElement.style.setProperty('--accent',cfg.accent);
+  document.documentElement.style.setProperty('--scale',cfg.scale);
+  $('#cols').classList.toggle('two',cfg.layout==='2');
+}
+applyLook();
+
+/* klok */
+function tick(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})}
+tick();setInterval(tick,1000);
+try{const wl=async()=>{if(navigator.wakeLock)await navigator.wakeLock.request('screen')};wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wl()})}catch(e){}
+
+/* ---------- licht (Homey cloud-webhook) ---------- */
+function renderScenes(){
+  const box=$('#scenes');box.textContent='';
+  const lines=cfg.scenes.split('\n').map(l=>l.trim()).filter(Boolean);
+  if(!cfg.homeyId){const h=document.createElement('div');h.className='hint';h.textContent='Vul je Homey ID in via ⚙︎.';box.append(h)}
+  lines.forEach(l=>{
+    const [name,ev]=l.split('|').map(s=>s.trim());if(!name||!ev)return;
+    const b=document.createElement('button');b.className='scene';b.textContent=name;
+    b.onclick=()=>{
+      if(!cfg.homeyId){$('#dlg').showModal();return}
+      fetch(`https://webhook.homey.app/${encodeURIComponent(cfg.homeyId)}/${encodeURIComponent(ev)}`,{mode:'no-cors'}).catch(()=>{});
+      b.classList.add('sent');setTimeout(()=>b.classList.remove('sent'),900);
+    };
+    box.append(b);
+  });
+}
+
+/* ---------- Todoist ---------- */
+let projectId=null,tasks=[];
+async function td(path,opts={}){
+  const r=await fetch('https://api.todoist.com/api/v1'+path,{...opts,headers:{'Authorization':'Bearer '+cfg.tdToken,'Content-Type':'application/json'}});
+  if(!r.ok)throw new Error('Todoist '+r.status);
+  if(r.status===204)return null;
+  try{return await r.json()}catch(e){return null}
+}
+async function findProject(){
+  if(projectId)return projectId;
+  const res=await td('/projects?limit=200');
+  const p=(res.results||res).find(x=>x.name.toLowerCase()===cfg.tdProject.trim().toLowerCase());
+  if(!p)throw new Error('Project "'+cfg.tdProject+'" niet gevonden');
+  return projectId=p.id;
+}
+function renderTasks(){
+  const box=$('#list');box.textContent='';
+  if(!cfg.tdToken){const h=document.createElement('div');h.className='hint';h.textContent='Vul je Todoist-token in via ⚙︎.';box.append(h);return}
+  if(!tasks.length){const h=document.createElement('div');h.className='hint';h.textContent='Niets meer nodig 🎉';box.append(h)}
+  tasks.forEach(t=>{
+    const row=document.createElement('div');row.className='item';
+    const b=document.createElement('span');b.className='box';
+    const s=document.createElement('span');s.textContent=t.content;
+    row.append(b,s);
+    row.onclick=async()=>{
+      row.classList.add('done');
+      try{await td('/tasks/'+t.id+'/close',{method:'POST'});tasks=tasks.filter(x=>x.id!==t.id);setTimeout(renderTasks,500)}
+      catch(e){row.classList.remove('done');$('#tdErr').textContent=e.message}
+    };
+    box.append(row);
+  });
+}
+async function loadTasks(){
+  if(!cfg.tdToken){renderTasks();return}
+  try{
+    const pid=await findProject();
+    const res=await td('/tasks?project_id='+encodeURIComponent(pid)+'&limit=200');
+    tasks=res.results||res;$('#tdErr').textContent='';renderTasks();
+  }catch(e){$('#tdErr').textContent=e.message+(e.message.startsWith('Todoist')?' (of de browser blokkeert de aanvraag)':'')}
+}
+$('#addForm').onsubmit=async e=>{
+  e.preventDefault();const v=$('#addInput').value.trim();if(!v||!cfg.tdToken)return;
+  try{const pid=await findProject();await td('/tasks',{method:'POST',body:JSON.stringify({content:v,project_id:pid})});$('#addInput').value='';loadTasks()}
+  catch(err){$('#tdErr').textContent=err.message}
+};
+loadTasks();setInterval(loadTasks,30000);
+
+/* ---------- Spotify (afstandsbediening via Web API, PKCE) ---------- */
+const SC='user-read-playback-state user-modify-playback-state';
+function rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';return Array.from(a,x=>c[x%c.length]).join('')}
+async function challenge(v){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function spLogin(){
+  if(!cfg.spId){$('#spErr').textContent='Vul eerst je Spotify Client ID in.';return}
+  const v=rand(64);store.set('kd_verifier',v);
+  const u=new URL('https://accounts.spotify.com/authorize');
+  u.search=new URLSearchParams({client_id:cfg.spId,response_type:'code',redirect_uri:REDIRECT,scope:SC,code_challenge_method:'S256',code_challenge:await challenge(v)});
+  location.href=u;
+}
+async function tokenReq(params){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cfg.spId,...params})});
+  if(!r.ok)throw new Error('Spotify-login mislukt ('+r.status+')');
+  const j=await r.json();
+  store.set('kd_at',j.access_token);store.set('kd_exp',String(Date.now()+j.expires_in*1000));
+  if(j.refresh_token)store.set('kd_rt',j.refresh_token);
+}
+async function handleRedirect(){
+  const p=new URLSearchParams(location.search);const code=p.get('code');
+  if(!code)return;
+  history.replaceState({},'',location.pathname);
+  try{await tokenReq({grant_type:'authorization_code',code,redirect_uri:REDIRECT,code_verifier:store.get('kd_verifier')||''})}
+  catch(e){$('#spErr').textContent=e.message}
+}
+async function accessToken(){
+  if(!store.get('kd_rt'))return null;
+  if(Number(store.get('kd_exp')||0)<Date.now()+60000){
+    try{await tokenReq({grant_type:'refresh_token',refresh_token:store.get('kd_rt')})}catch(e){return null}
+  }
+  return store.get('kd_at');
+}
+async function sp(path,opts={}){
+  const t=await accessToken();if(!t)throw new Error('Niet ingelogd bij Spotify (⚙︎ → Inloggen).');
+  const r=await fetch('https://api.spotify.com/v1'+path,{...opts,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'}});
+  if(r.status===204||r.status===202)return null;
+  if(r.status===404)throw new Error('Geen actief apparaat. Kies hieronder een apparaat of open Spotify.');
+  if(!r.ok)throw new Error('Spotify '+r.status);
+  try{return await r.json()}catch(e){return null}
+}
+function mkRow(img,title,sub,onclick){
+  const row=document.createElement('div');row.className='row';
+  let el;if(img){el=document.createElement('img');el.src=img;el.alt=''}else{el=document.createElement('div');el.className='ph'}
+  const t=document.createElement('div');t.className='t';const b=document.createElement('b');b.textContent=title;const s=document.createElement('span');s.textContent=sub;t.append(b,s);
+  row.append(el,t);row.onclick=onclick;return row;
+}
+async function play(body){
+  try{
+    const d=store.get('kd_dev');
+    await sp('/me/player/play'+(d?'?device_id='+encodeURIComponent(d):''),{method:'PUT',body:JSON.stringify(body)});
+    $('#spErr').textContent='';setTimeout(poll,800);
+  }catch(e){$('#spErr').textContent=e.message}
+}
+$('#searchForm').onsubmit=async e=>{
+  e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+  const box=$('#results');box.textContent='';
+  try{
+    const j=await sp('/search?type=track,album,playlist&limit=10&q='+encodeURIComponent(q));
+    const sec=(title,items,fn)=>{items=(items||[]).filter(Boolean);if(!items.length)return;const h=document.createElement('h3');h.textContent=title;box.append(h);items.forEach(i=>box.append(fn(i)))};
+    sec('Nummers',j.tracks&&j.tracks.items,t=>mkRow(t.album&&t.album.images&&t.album.images.length?t.album.images[t.album.images.length-1].url:null,t.name,t.artists.map(a=>a.name).join(', '),()=>play({uris:[t.uri]})));
+    sec('Albums',j.albums&&j.albums.items,a=>mkRow(a.images&&a.images.length?a.images[a.images.length-1].url:null,a.name,a.artists.map(x=>x.name).join(', '),()=>play({context_uri:a.uri})));
+    sec('Playlists',j.playlists&&j.playlists.items,p=>mkRow(p.images&&p.images.length?p.images[p.images.length-1].url:null,p.name,p.owner?p.owner.display_name:'',()=>play({context_uri:p.uri})));
+    $('#spErr').textContent='';
+  }catch(err){$('#spErr').textContent=err.message}
+};
+async function poll(){
+  if(!store.get('kd_rt'))return;
+  try{
+    const s=await sp('/me/player');
+    $('#np').hidden=!s||!s.item;$('#ctl').hidden=false;
+    if(s&&s.item){
+      $('#npT').textContent=s.item.name;
+      $('#npA').textContent=(s.item.artists||[]).map(a=>a.name).join(', ')||(s.item.show?s.item.show.name:'');
+      const im=(s.item.album&&s.item.album.images)||[];$('#npImg').src=im.length?im[im.length-1].url:'';
+      $('#pp').textContent=s.is_playing?'⏸':'▶';$('#pp').dataset.playing=s.is_playing?'1':'';
+      if(s.device&&document.activeElement!==$('#vol'))$('#vol').value=s.device.volume_percent??50;
+    }
+  }catch(e){}
+}
+async function loadDevices(){
+  if(!store.get('kd_rt'))return;
+  try{
+    const j=await sp('/me/player/devices');const sel=$('#dev');const cur=store.get('kd_dev');sel.textContent='';
+    const o0=document.createElement('option');o0.value='';o0.textContent='Apparaat…';sel.append(o0);
+    (j.devices||[]).forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name;if(d.id===cur||(!cur&&d.is_active))o.selected=true;sel.append(o)});
+  }catch(e){}
+}
+$('#dev').onchange=async e=>{
+  const id=e.target.value;if(!id)return;store.set('kd_dev',id);
+  try{await sp('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[id],play:true})});setTimeout(poll,800)}catch(err){$('#spErr').textContent=err.message}
+};
+$('#pp').onclick=async()=>{try{await sp($('#pp').dataset.playing?'/me/player/pause':'/me/player/play',{method:'PUT'});setTimeout(poll,500)}catch(e){$('#spErr').textContent=e.message}};
+$('#next').onclick=async()=>{try{await sp('/me/player/next',{method:'POST'});setTimeout(poll,700)}catch(e){$('#spErr').textContent=e.message}};
+$('#prev').onclick=async()=>{try{await sp('/me/player/previous',{method:'POST'});setTimeout(poll,700)}catch(e){$('#spErr').textContent=e.message}};
+$('#vol').onchange=async e=>{try{await sp('/me/player/volume?volume_percent='+e.target.value,{method:'PUT'})}catch(err){$('#spErr').textContent=err.message}};
+$('#dev').onfocus=loadDevices;
+
+/* ---------- instellingen ---------- */
+const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
+$('#gear').onclick=()=>{Object.entries(map).forEach(([id,k])=>$('#'+id).value=cfg[k]);$('#f_redirect').value=REDIRECT;$('#dlg').showModal()};
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#save').onclick=()=>{
+  Object.entries(map).forEach(([id,k])=>cfg[k]=$('#'+id).value);cfg.scale=Number(cfg.scale);
+  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();
+};
+$('#spLogin').onclick=async()=>{Object.entries(map).forEach(([id,k])=>cfg[k]=$('#'+id).value);store.set('kd_cfg',JSON.stringify(cfg));await spLogin()};
+
+renderScenes();renderTasks();
+handleRedirect().then(()=>{poll();loadDevices();setInterval(poll,4000)});
+if(!cfg.tdToken&&!cfg.homeyId&&!cfg.spId)setTimeout(()=>$('#gear').click(),400);
+</script>
+</body>
+</html>
