@@ -122,6 +122,46 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 8
 dialog input[type=checkbox]{width:1.3em;height:1.3em;flex:none;accent-color:var(--accent);padding:0}
 .insrow{display:flex;align-items:center;gap:12px;padding:.55em .2em;border-bottom:1px solid #232b37;cursor:pointer}
 .insrow b{display:block;font-weight:600}.insrow span{display:block;color:var(--muted);font-size:.75em}
+/* weer-tab */
+.app[data-tab=weer] #cols{display:none}
+.weerview{display:none;min-height:0;overflow-y:auto;gap:12px;grid-template-columns:1fr 1.2fr;align-content:start}
+.app[data-tab=weer] .weerview{display:grid}
+.weerview h2{margin:0 0 10px;font-size:.8em;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
+.wl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wr,.wsec{background:var(--panel);border-radius:22px;padding:16px;min-width:0}
+.wnow{border-radius:22px;padding:18px 20px;background:linear-gradient(160deg,#2f5d8f,#1b2a44);box-shadow:0 14px 30px -18px #000}
+.wnow.rain{background:linear-gradient(160deg,#35506e,#1a2230)}.wnow.cloud{background:linear-gradient(160deg,#4a5666,#222a35)}
+.wnow.night{background:linear-gradient(160deg,#27306b,#10142b)}.wnow.snow{background:linear-gradient(160deg,#5d7288,#26303c)}.wnow.storm{background:linear-gradient(160deg,#4b3a69,#1a1428)}
+.wnow .r1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wnow .big{font-size:4.2em;font-weight:200;line-height:1;letter-spacing:-.03em}
+.wnow .ico{font-size:4em;line-height:1;filter:drop-shadow(0 6px 14px #0006)}
+.wnow .desc{font-size:1.15em;font-weight:600;margin-top:.2em}
+.wnow .sub{color:#ffffffb8;font-size:.85em}
+.wnow .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-top:14px;font-size:.85em}
+.wnow .facts div{background:#ffffff14;border-radius:12px;padding:.5em .7em;display:flex;justify-content:space-between;gap:8px}
+.wnow .facts span{color:#ffffffa8}
+.hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.hours::-webkit-scrollbar{display:none}
+.hr{flex:none;width:4.1em;background:var(--panel2);border-radius:16px;padding:.6em .2em;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.25em}
+.hr .tm{color:var(--muted);font-size:.75em}
+.hr .ic{font-size:1.6em;line-height:1.1}
+.hr .tp{font-weight:600}
+.hr .bar{width:.7em;height:2.4em;border-radius:99px;background:#ffffff10;display:flex;align-items:flex-end;overflow:hidden}
+.hr .bar i{display:block;width:100%;background:#4aa3ff;border-radius:99px}
+.hr .rn{color:#7db8ff;font-size:.68em;min-height:1em}
+.wd{display:grid;grid-template-columns:5.6em 2em 1fr 7.6em 6.6em;align-items:center;gap:8px;padding:.55em .2em;border-bottom:1px solid #232b37}
+.wd:last-child{border-bottom:0}
+.wd .dn b{display:block;text-transform:capitalize}.wd .dn span{display:block;color:var(--muted);font-size:.7em}
+.wd .ic{font-size:1.6em;text-align:center}
+.wd .rng{display:flex;align-items:center;gap:8px}
+.wd .rng .lo{color:var(--muted);width:2.2em;text-align:right}
+.wd .rng .hi{width:2.2em;font-weight:600}
+.wd .track{position:relative;flex:1;height:.55em;border-radius:99px;background:#ffffff12}
+.wd .track i{position:absolute;top:0;bottom:0;border-radius:99px}
+.wd .rain{color:#7db8ff;font-size:.82em;white-space:nowrap}
+.wd .wind{color:var(--muted);font-size:.82em;white-space:nowrap}
+.wd .wind .ar{display:inline-block;width:1.1em;text-align:center;margin-right:.3em;color:var(--text)}
+@media (orientation:portrait){.weerview{grid-template-columns:1fr}}
 /* instellingen */
 dialog{background:var(--panel);color:var(--text);border:0;border-radius:22px;padding:20px;width:min(640px,94vw);max-height:92vh;overflow:auto}
 dialog::backdrop{background:#000a}
@@ -137,7 +177,7 @@ dialog textarea{min-height:7em;resize:vertical}
 <div class="app" data-tab="huis">
   <header>
     <div><span id="clock">--:--</span><span id="date"></span></div>
-    <div class="tabs"><button id="tabHuis" class="on">Huis</button><button id="tabEnergie">Energie</button></div>
+    <div class="tabs"><button id="tabHuis" class="on">Huis</button><button id="tabWeer">Weer</button><button id="tabEnergie">Energie</button></div>
     <button id="gear" aria-label="Instellingen">⚙︎</button>
   </header>
   <div class="cols" id="cols">
@@ -164,6 +204,11 @@ dialog textarea{min-height:7em;resize:vertical}
       <div class="scenes" id="scenes"></div>
       <div class="reis"><h2>Reistijd <span class="live">LIVE</span></h2><div class="trips scroll" id="trips"></div><div class="err" id="rErr"></div></div>
     </section>
+  </div>
+  <div class="weerview" id="viewWeer">
+    <div class="wl"><div class="wnow" id="wNow"></div><div class="wsec"><h2>Komende 24 uur</h2><div class="hours" id="wHours"></div></div></div>
+    <div class="wr"><h2>Komende 7 dagen</h2><div id="wWeek"></div></div>
+    <div class="err" id="wwErr" style="grid-column:1/-1"></div>
   </div>
   <div class="energie" id="viewEnergie">
     <div class="etools"><button id="insPick">Insights kiezen</button><span class="upd" id="eUpd"></span></div>
@@ -535,15 +580,18 @@ loadTrips();setInterval(loadTrips,15*60*1000);
 const IDLE_MS=60000;let tab='huis',idleT=null;
 function setTab(t){
   tab=t;$('.app').dataset.tab=t;
-  $('#tabHuis').classList.toggle('on',t==='huis');$('#tabEnergie').classList.toggle('on',t==='energie');
+  $('#tabHuis').classList.toggle('on',t==='huis');$('#tabWeer').classList.toggle('on',t==='weer');$('#tabEnergie').classList.toggle('on',t==='energie');
   clearTimeout(idleT);
-  if(t==='energie'){loadEnergy();armIdle()}
+  if(t==='energie')loadEnergy();
+  if(t==='weer')loadWeek();
+  if(t!=='huis')armIdle();
 }
-function armIdle(){clearTimeout(idleT);if(tab!=='energie')return;
+function armIdle(){clearTimeout(idleT);if(tab==='huis')return;
   idleT=setTimeout(()=>{if(document.querySelector('dialog[open]'))armIdle();else setTab('huis')},IDLE_MS)}
-['pointerdown','touchstart','keydown','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(tab==='energie')armIdle()},true));
-$('#tabHuis').onclick=()=>setTab('huis');$('#tabEnergie').onclick=()=>setTab('energie');
+['pointerdown','touchstart','keydown','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(tab!=='huis')armIdle()},true));
+$('#tabHuis').onclick=()=>setTab('huis');$('#tabWeer').onclick=()=>setTab('weer');$('#tabEnergie').onclick=()=>setTab('energie');
 setInterval(()=>{if(tab==='energie')loadEnergy()},60000);
+setInterval(()=>{if(tab==='weer')loadWeek()},15*60*1000);
 
 /* ---------- energie (Homey insights via lokale API) ---------- */
 function getIns(){try{return JSON.parse(store.get('kd_ins')||'[]')}catch(e){return[]}}
@@ -644,6 +692,65 @@ $('#insSave').onclick=()=>{
   store.set('kd_ins',JSON.stringify(allLogs.filter(l=>picked.has(l.key)).map(l=>({uri:l.uri,id:l.id,title:l.title,units:l.units,owner:l.owner}))));
   $('#dlgIns').close();loadEnergy();
 };
+
+/* ---------- weer-tab: week ---------- */
+function eh(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function wIcon(code,isDay){const w=WMO[code]||['❓',''];if(isDay===0||isDay===false){if(code===0||code===1)return'🌙';if(code===2)return'☁️'}return w[0]}
+function tempColor(t){const hue=Math.max(10,Math.min(215,215-(t+5)*(205/35)));return'hsl('+hue.toFixed(0)+' 80% 58%)'}
+function compass(d){return['N','NO','O','ZO','Z','ZW','W','NW'][Math.round(d/45)%8]}
+function skyClass(code,isDay){if(code>=95)return'storm';if(code>=71&&code<=77||code===85||code===86)return'snow';if(code>=51)return'rain';if(!isDay)return'night';if(code>=2)return'cloud';return''}
+async function loadWeek(){
+  try{
+    const u='https://api.open-meteo.com/v1/forecast?latitude='+cfg.lat+'&longitude='+cfg.lon
+      +'&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m'
+      +'&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day'
+      +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max'
+      +'&timezone=auto&forecast_days=7';
+    const r=await fetch(u);if(!r.ok)throw new Error('Weer '+r.status);
+    const j=await r.json();const c=j.current,h=j.hourly,d=j.daily;
+    // nu
+    const now=$('#wNow');now.textContent='';now.className='wnow '+skyClass(c.weather_code,c.is_day);
+    const w=WMO[c.weather_code]||['❓',''];
+    const r1=eh('div','r1');const left=eh('div');
+    left.append(eh('div','big',Math.round(c.temperature_2m)+'°'),eh('div','desc',w[1]),eh('div','sub',cfg.place+' · voelt als '+Math.round(c.apparent_temperature)+'°'));
+    r1.append(left,eh('div','ico',wIcon(c.weather_code,c.is_day)));
+    const hm=s=>new Date(s).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    const facts=eh('div','facts');
+    [['💨 Wind',Math.round(c.wind_speed_10m)+' km/u '+compass(c.wind_direction_10m)],['🌬️ Vlagen',Math.round(c.wind_gusts_10m)+' km/u'],
+     ['💧 Vocht',Math.round(c.relative_humidity_2m)+'%'],['☔ Neerslag',(c.precipitation||0).toFixed(1).replace('.',',')+' mm'],
+     ['🌅 Zon op',hm(d.sunrise[0])],['🌇 Zon onder',hm(d.sunset[0])]].forEach(([a,b])=>{const f=eh('div');f.append(eh('span','',a),eh('b','',b));facts.append(f)});
+    now.append(r1,facts);
+    // 24 uur
+    const hb=$('#wHours');hb.textContent='';
+    let i0=h.time.findIndex(t=>t>=c.time.slice(0,13)+':00');if(i0<0)i0=0;
+    const maxMm=Math.max(1,...h.precipitation.slice(i0,i0+24));
+    for(let k=i0;k<Math.min(i0+24,h.time.length);k++){
+      const t=eh('div','hr');
+      t.append(eh('div','tm',k===i0?'Nu':h.time[k].slice(11,13)+'u'),eh('div','ic',wIcon(h.weather_code[k],h.is_day[k])),eh('div','tp',Math.round(h.temperature_2m[k])+'°'));
+      const bar=eh('div','bar');const fill=document.createElement('i');fill.style.height=Math.min(100,100*(h.precipitation[k]||0)/maxMm)+'%';bar.append(fill);
+      t.append(bar,eh('div','rn',(h.precipitation_probability[k]||0)>=10?h.precipitation_probability[k]+'%':''));
+      hb.append(t);
+    }
+    // 7 dagen
+    const wk=$('#wWeek');wk.textContent='';
+    const mn=Math.min(...d.temperature_2m_min),mx=Math.max(...d.temperature_2m_max),span=Math.max(1,mx-mn);
+    d.time.forEach((t,i)=>{
+      const row=eh('div','wd');const dt=new Date(t+'T12:00');
+      const dn=eh('div','dn');dn.append(eh('b','',i===0?'Vandaag':i===1?'Morgen':dt.toLocaleDateString('nl-NL',{weekday:'long'})),eh('span','',dt.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})));
+      const ic=eh('div','ic',wIcon(d.weather_code[i],1));ic.title=(WMO[d.weather_code[i]]||['',''])[1];
+      const rng=eh('div','rng');const track=eh('div','track');const seg=document.createElement('i');
+      const lo=d.temperature_2m_min[i],hi=d.temperature_2m_max[i];
+      seg.style.left=(100*(lo-mn)/span)+'%';seg.style.width=Math.max(6,100*(hi-lo)/span)+'%';
+      seg.style.background='linear-gradient(90deg,'+tempColor(lo)+','+tempColor(hi)+')';track.append(seg);
+      rng.append(eh('span','lo',Math.round(lo)+'°'),track,eh('span','hi',Math.round(hi)+'°'));
+      const rain=eh('div','rain','💧 '+(d.precipitation_probability_max[i]??0)+'% · '+(d.precipitation_sum[i]||0).toFixed(1).replace('.',',')+'mm');
+      const wind=eh('div','wind');const ar=eh('span','ar','↓');ar.style.transform='rotate('+d.wind_direction_10m_dominant[i]+'deg)';
+      wind.append(ar,document.createTextNode(Math.round(d.wind_speed_10m_max[i])+' (↑'+Math.round(d.wind_gusts_10m_max[i])+')'));
+      row.append(dn,ic,rng,rain,wind);wk.append(row);
+    });
+    $('#wwErr').textContent='';
+  }catch(e){$('#wwErr').textContent='Weer ophalen mislukt: '+e.message}
+}
 
 /* ---------- instellingen ---------- */
 const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_homeyAddr:'homeyAddr',f_homeyKey:'homeyKey',f_gKey:'gKey',f_ttKey:'ttKey',f_origin:'origin',f_trips:'trips',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
