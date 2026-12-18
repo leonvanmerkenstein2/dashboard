@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Keuken</title>
 <style>
-:root{--bg:#0e1116;--panel:#171c24;--panel2:#1f2631;--text:#eef1f5;--muted:#8b95a5;--accent:#3ddc97;--scale:1}
+:root{--lv0:#1ea362;--lv1:#f9a825;--lv2:#e8453c;--lv3:#d0242c;--bg:#0e1116;--panel:#171c24;--panel2:#1f2631;--text:#eef1f5;--muted:#8b95a5;--accent:#3ddc97;--scale:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:calc(18px*var(--scale));overflow:hidden;user-select:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -66,6 +66,30 @@ header{display:flex;align-items:center;justify-content:space-between;padding:0 8
 .scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(8em,1fr));gap:10px;align-content:start}
 .scene{padding:1.2em .6em;font-size:1.05em;font-weight:600;border-radius:18px;background:var(--panel2)}
 .scene.sent{background:var(--accent);color:#06130d}
+/* reistijd */
+.p-licht .scenes{flex:none}
+.reis{margin-top:14px;padding-top:12px;border-top:1px solid #232b37;display:flex;flex-direction:column;min-height:0;flex:1}
+.reis h2{display:flex;align-items:center;gap:8px}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:.9em;color:var(--lv0);letter-spacing:.1em}
+.live::before{content:"";width:.55em;height:.55em;border-radius:50%;background:var(--lv0);box-shadow:0 0 0 0 var(--lv0);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #1ea36299}70%{box-shadow:0 0 0 .6em #1ea36300}100%{box-shadow:0 0 0 0 #1ea36300}}
+.trips{display:flex;flex-direction:column;gap:10px}
+.trip{--c:var(--lv0);position:relative;border-radius:18px;padding:.8em 1em .9em 1.2em;overflow:hidden;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 24%,var(--panel2)),var(--panel2) 65%);
+  box-shadow:0 0 0 1px #ffffff0a,0 10px 26px -14px var(--c)}
+.trip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c);box-shadow:0 0 14px var(--c)}
+.trip.lv1{--c:var(--lv1)}.trip.lv2{--c:var(--lv2)}.trip.lv3{--c:var(--lv3)}
+.trip .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trip .tn{min-width:0}.trip .tn b{display:block;font-size:1.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip .tn span{display:block;color:var(--muted);font-size:.72em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip .tt{text-align:right;flex:none;line-height:1}
+.trip .tt b{font-size:2.3em;font-weight:700;color:color-mix(in srgb,var(--c) 78%,#fff);letter-spacing:-.02em;text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.trip .tt small{font-size:.8em;color:var(--muted);margin-left:.2em}
+.trip .bar{height:7px;border-radius:99px;background:#ffffff10;margin:.7em 0 .5em;overflow:hidden;display:flex}
+.trip .bar i{display:block;height:100%}
+.trip .bar .b1{background:color-mix(in srgb,var(--c) 38%,#ffffff1a)}.trip .bar .b2{background:var(--c)}
+.trip .meta{display:flex;justify-content:space-between;gap:8px;font-size:.74em;color:var(--muted)}
+.trip .meta{white-space:nowrap}.trip .meta em{font-style:normal;font-weight:700;color:color-mix(in srgb,var(--c) 78%,#fff)}
 /* instellingen */
 dialog{background:var(--panel);color:var(--text);border:0;border-radius:22px;padding:20px;width:min(640px,94vw);max-height:92vh;overflow:auto}
 dialog::backdrop{background:#000a}
@@ -104,7 +128,8 @@ dialog textarea{min-height:7em;resize:vertical}
     </section>
     <section class="panel p-licht">
       <h2>Licht</h2>
-      <div class="scenes scroll" id="scenes"></div>
+      <div class="scenes" id="scenes"></div>
+      <div class="reis"><h2>Reistijd <span class="live">LIVE</span></h2><div class="trips scroll" id="trips"></div><div class="err" id="rErr"></div></div>
     </section>
   </div>
 </div>
@@ -118,6 +143,9 @@ dialog textarea{min-height:7em;resize:vertical}
   <label>Spotify Client ID (developer.spotify.com/dashboard)</label><input id="f_spId" autocomplete="off">
   <label>Redirect-URI om bij Spotify toe te voegen (exact zo)</label><input id="f_redirect" readonly>
   <label>Plaats voor het weerbericht</label><input id="f_place">
+  <label>TomTom API-sleutel (developer.tomtom.com, voor live reistijd)</label><input id="f_ttKey" type="password" autocomplete="off">
+  <label>Vertrekadres (thuis)</label><input id="f_origin">
+  <label>Bestemmingen: één per regel, als  Naam|adres</label><textarea id="f_trips"></textarea>
   <label>Accentkleur</label><input id="f_accent" type="color">
   <label>Tekstgrootte</label><input id="f_scale" type="range" min="0.8" max="1.8" step="0.05">
   <label>Indeling</label><select id="f_layout"><option value="3">3 kolommen</option><option value="2">2 kolommen, licht eronder</option></select>
@@ -127,7 +155,7 @@ dialog textarea{min-height:7em;resize:vertical}
 <script>
 const $=s=>document.querySelector(s);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',place:'IJmuiden',lat:52.4608,lon:4.6122,accent:'#3ddc97',scale:1,layout:'3'};
+const DEF={tdToken:'',tdProject:'Boodschappen',homeyId:'',scenes:'Koken|keuken_koken\nEten|keuken_eten\nAvond|keuken_avond\nAlles uit|keuken_uit',spId:'c14890dacc754d0693ada4aa00b06deb',ttKey:'',origin:'IJmuiden',trips:'',place:'IJmuiden',lat:52.4608,lon:4.6122,accent:'#3ddc97',scale:1,layout:'3'};
 let cfg={...DEF};try{cfg={...DEF,...JSON.parse(store.get('kd_cfg')||'{}')}}catch(e){}
 const REDIRECT=location.origin+location.pathname;
 
@@ -337,8 +365,67 @@ async function loadWeather(){
 }
 loadWeather();setInterval(loadWeather,30*60*1000);
 
+/* ---------- reistijd (TomTom, live verkeer) ---------- */
+function geoCache(){try{return JSON.parse(store.get('kd_geo')||'{}')}catch(e){return{}}}
+async function tomtomGeocode(addr){
+  const c=geoCache();if(c[addr])return c[addr];
+  const tries=[addr];const parts=addr.split(',');if(parts.length>1)tries.push(parts.slice(1).join(',').trim());
+  for(const q of tries){
+    const r=await fetch('https://api.tomtom.com/search/2/geocode/'+encodeURIComponent(q)+'.json?key='+encodeURIComponent(cfg.ttKey)+'&countrySet=NL&limit=1');
+    if(r.status===401||r.status===403)throw new Error('TomTom-sleutel ongeldig of niet toegestaan');
+    if(!r.ok)continue;
+    const j=await r.json();
+    if(j.results&&j.results[0]){const pos=j.results[0].position;c[addr]={lat:pos.lat,lon:pos.lon};store.set('kd_geo',JSON.stringify(c));return c[addr]}
+  }
+  throw new Error('Adres niet gevonden: '+addr);
+}
+function fmtMin(sec){const m=Math.max(1,Math.round(sec/60));return m>=60?[Math.floor(m/60)+'u '+String(m%60).padStart(2,'0'),'']:[String(m),'min']}
+function level(delay,base){const pct=base>0?delay/base:0;if(delay<120||pct<0.1)return 0;if(pct<0.25)return 1;if(pct<0.5)return 2;return 3}
+const LVTXT=['Vrije doorgang','Iets drukker','Vertraging','Zware file'];
+async function loadTrips(){
+  const box=$('#trips');
+  if(!cfg.ttKey){box.textContent='';const h=document.createElement('div');h.className='hint';h.textContent='Vul je TomTom-sleutel in via ⚙︎ voor live reistijden.';box.append(h);return}
+  try{
+    const lines=cfg.trips.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf('|');return i<0?[l,l]:[l.slice(0,i).trim(),l.slice(i+1).trim()]});
+    const o=await tomtomGeocode(cfg.origin);
+    const cards=await Promise.all(lines.map(async([name,addr])=>{
+      const d=await tomtomGeocode(addr);
+      const r=await fetch('https://api.tomtom.com/routing/1/calculateRoute/'+o.lat+','+o.lon+':'+d.lat+','+d.lon+'/json?key='+encodeURIComponent(cfg.ttKey)+'&traffic=true&travelMode=car&routeType=fastest');
+      if(r.status===401||r.status===403)throw new Error('TomTom-sleutel ongeldig of niet toegestaan');
+      if(!r.ok)throw new Error('Route '+name+': '+r.status);
+      const sm=(await r.json()).routes[0].summary;
+      const travel=sm.travelTimeInSeconds,delay=sm.trafficDelayInSeconds||0,base=sm.noTrafficTravelTimeInSeconds||travel-delay;
+      const lv=level(delay,base);
+      const el=document.createElement('div');el.className='trip lv'+lv;
+      const top=document.createElement('div');top.className='top';
+      const tn=document.createElement('div');tn.className='tn';
+      const nb=document.createElement('b');nb.textContent=name;const ns=document.createElement('span');ns.textContent=addr.split(',')[0];tn.append(nb,ns);
+      const tt=document.createElement('div');tt.className='tt';const f=fmtMin(travel);
+      const tb=document.createElement('b');tb.textContent=f[0];tt.append(tb);
+      if(f[1]){const ts=document.createElement('small');ts.textContent=f[1];tt.append(ts)}
+      top.append(tn,tt);
+      const bar=document.createElement('div');bar.className='bar';
+      const b1=document.createElement('i');b1.className='b1';b1.style.width=(100*Math.min(base,travel)/travel)+'%';
+      const b2=document.createElement('i');b2.className='b2';b2.style.width=(100-100*Math.min(base,travel)/travel)+'%';
+      bar.append(b1,b2);
+      const meta=document.createElement('div');meta.className='meta';
+      const left=document.createElement('span');
+      const km=Math.round(sm.lengthInMeters/1000);
+      const eta=new Date(Date.now()+travel*1000).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+      left.textContent='🚗 '+km+' km · '+eta;
+      const right=document.createElement('em');
+      right.textContent=lv===0?LVTXT[0]:LVTXT[lv]+' +'+Math.round(delay/60)+' min';
+      meta.append(left,right);
+      el.append(top,bar,meta);
+      return el;
+    }));
+    box.textContent='';cards.forEach(c=>box.append(c));$('#rErr').textContent='';
+  }catch(e){$('#rErr').textContent=e.message}
+}
+loadTrips();setInterval(loadTrips,5*60*1000);
+
 /* ---------- instellingen ---------- */
-const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
+const map={f_tdToken:'tdToken',f_tdProject:'tdProject',f_homeyId:'homeyId',f_scenes:'scenes',f_spId:'spId',f_place:'place',f_ttKey:'ttKey',f_origin:'origin',f_trips:'trips',f_accent:'accent',f_scale:'scale',f_layout:'layout'};
 $('#gear').onclick=()=>{Object.entries(map).forEach(([id,k])=>$('#'+id).value=cfg[k]);$('#f_redirect').value=REDIRECT;$('#dlg').showModal()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#save').onclick=async()=>{
@@ -352,7 +439,7 @@ $('#save').onclick=async()=>{
       else{$('#wErr').textContent='Plaats "'+cfg.place+'" niet gevonden';cfg.place=oldPlace}
     }catch(e){$('#wErr').textContent='Plaats zoeken mislukt';cfg.place=oldPlace}
   }
-  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();loadWeather();
+  store.set('kd_cfg',JSON.stringify(cfg));projectId=null;$('#dlg').close();applyLook();renderScenes();loadTasks();loadWeather();loadTrips();
 };
 $('#spLogin').onclick=async()=>{Object.entries(map).forEach(([id,k])=>cfg[k]=$('#'+id).value);store.set('kd_cfg',JSON.stringify(cfg));await spLogin()};
 
